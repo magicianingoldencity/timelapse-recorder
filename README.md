@@ -17,6 +17,34 @@ Native Swift (ScreenCaptureKit + AVFoundation), no dependencies, no Dock icon.
 
 macOS 14 Sonoma or later, on Apple Silicon or Intel. Tested on macOS 15.7 (Apple Silicon).
 
+## Privacy
+
+Everything stays on your Mac. TimelapseRecorder has no network code: no uploads, no analytics, no update checks. You can check this in [`Sources/`](Sources/).
+
+**What gets captured**
+- A screenshot of every connected display every 5 seconds, including the mouse pointer. Extended displays such as Sidecar (iPad) or AirPlay screens are recorded too.
+- Everything visible on screen is captured: messages, notifications, documents and every open window. If anything sensitive was on screen, stop recording or check the video before you share it.
+- No audio. The macOS setting is called "Screen & System Audio Recording", but the app only takes screenshots. It doesn't use the microphone or the camera.
+- Nothing is captured while the screen is locked, asleep or showing the screensaver.
+
+**Where it's stored**
+- While you record, frames are saved as ordinary, unencrypted JPEG files in `~/Library/Application Support/TimelapseRecorder/Sessions/`. Anyone who can open your user account can read them, and FileVault encrypts them at rest if you have it turned on.
+- Frames are deleted as soon as the video is made. If encoding fails, they're kept so the next launch can retry. Quit the app and delete that folder to remove them yourself.
+- Finished videos go to your Desktop, or to `~/Movies` if Desktop access is denied. What happens to them after that is up to you.
+- Settings are stored with `defaults` under `com.local.TimelapseRecorder`: the capture interval, the frame rate, and whether you've already been asked for screen permission.
+
+**Permissions it asks for**
+
+| Permission | Why |
+|---|---|
+| Screen & System Audio Recording | To take the screenshots |
+| Desktop folder | To save videos to the Desktop |
+| Notifications (optional) | To tell you when a video is saved. If you turn them off, the app sends a basic notification through `/usr/bin/osascript` instead |
+
+It doesn't need Accessibility, Input Monitoring, Full Disk Access, the microphone or the camera. The ⌃⌥⌘T hotkey uses the system's hotkey registration, so it doesn't see any other keys you press.
+
+[Uninstall](#uninstall) explains how to remove the app with all of its files and permissions.
+
 ## Install
 
 ### Option A: Download the app
