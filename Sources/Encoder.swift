@@ -8,8 +8,8 @@ enum EncoderError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noFrames: return "没有可用的帧"
-        case .writer(let message): return "视频编码失败：\(message)"
+        case .noFrames: return "No usable frames."
+        case .writer(let message): return "Video encoding failed: \(message)"
         }
     }
 }

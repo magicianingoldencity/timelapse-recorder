@@ -97,7 +97,7 @@ final class Recorder {
         return displays[id]
     }
 
-    /// Human-readable name ("内建视网膜显示器", "DELL U2720Q", "Sidecar 显示器" …).
+    /// Human-readable name as macOS shows it ("Built-in Retina Display", "DELL U2720Q", …).
     private static func displayName(_ id: CGDirectDisplayID) -> String {
         let lookup = {
             NSScreen.screens.first {
@@ -106,7 +106,7 @@ final class Recorder {
         }
         // NSScreen is main-thread API; the main thread never waits on `queue`, so this can't deadlock.
         let name = Thread.isMainThread ? lookup() : DispatchQueue.main.sync(execute: lookup)
-        return name ?? (CGDisplayIsBuiltin(id) != 0 ? "内建显示器" : "显示器 \(id)")
+        return name ?? (CGDisplayIsBuiltin(id) != 0 ? "Built-in Display" : "Display \(id)")
     }
 
     private final class ShotBox: @unchecked Sendable {

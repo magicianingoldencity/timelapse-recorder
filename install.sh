@@ -2,6 +2,7 @@
 # Build TimelapseRecorder.app, install it to ~/Applications and launch it.
 #   ./install.sh            build + install + launch
 #   ./install.sh --build    build only (into ./build)
+# ARCHS="arm64 x86_64" builds a universal binary (default: this Mac's architecture).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -29,8 +30,14 @@ EOF
     FIX_FLAGS=(-vfsoverlay build/toolchain-fix/overlay.yaml -Xcc -ivfsoverlay -Xcc build/toolchain-fix/overlay.yaml)
 fi
 
-swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos14.0" ${FIX_FLAGS[@]+"${FIX_FLAGS[@]}"} \
-    -o "$APP/Contents/MacOS/$NAME" Sources/*.swift
+SLICES=()
+for arch in ${ARCHS:-$(uname -m)}; do
+    swiftc -O -swift-version 5 -target "$arch-apple-macos14.0" ${FIX_FLAGS[@]+"${FIX_FLAGS[@]}"} \
+        -o "build/$NAME-$arch" Sources/*.swift
+    SLICES+=("build/$NAME-$arch")
+done
+lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/$NAME"
+rm -f "${SLICES[@]}"
 # Ad-hoc signature: every rebuild changes it, so macOS asks for Screen Recording again.
 codesign --force --sign - --identifier "$BUNDLE_ID" "$APP"
 echo "built $APP"

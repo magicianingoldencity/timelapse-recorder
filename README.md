@@ -1,29 +1,46 @@
-# TimelapseRecorder · 延时录屏
+# TimelapseRecorder
 
-macOS 菜单栏小工具：点一下开始，**每 5 秒截一帧屏幕**；再点一下停止，自动在**桌面**生成 **30 fps 的 MP4** 延时视频。接了多个屏幕时，每个屏幕各生成一个视频。
+A macOS menu bar app for screen timelapses. Click once to start: it grabs **one frame every 5 seconds** from every display. Click again to stop, and you get a **30 fps MP4 on your Desktop** for each display. One hour of work becomes 24 seconds of video.
 
-> **English:** A macOS menu bar app for screen timelapses. Click to start; it grabs one frame of every display every 5 seconds. Click again to stop and get a 30 fps H.264 MP4 per display on your Desktop (1 hour of work → 24 seconds of video). Native Swift (ScreenCaptureKit + AVFoundation), no dependencies. The UI is in Chinese.
+Native Swift (ScreenCaptureKit + AVFoundation), no dependencies, no Dock icon.
 
-## 功能
+## Features
 
-- 左键点菜单栏图标，或按全局快捷键 **⌃⌥⌘T**，开始/停止录制
-- 录 1 小时得到 24 秒视频（720 帧 ÷ 30 fps）
-- 多屏幕同时录制，每个屏幕一个文件，保持原生分辨率（例如 3024×1964）
-- 屏幕锁定、熄屏、屏保时自动暂停取帧，视频里不会出现黑屏
-- 每一帧立即写入磁盘：App 崩溃或被强制退出后，下次启动会自动把视频补出来
-- 录制中退出 App，也会先保存视频再退出
-- 保存后弹通知，点通知会在 Finder 中定位文件
+- Start and stop by clicking the menu bar icon or pressing the global hotkey **⌃⌥⌘T**
+- Records every connected display at native resolution (e.g. 3024×1964) and saves one video per display
+- Pauses automatically while the screen is locked, asleep or showing the screensaver, so you don't get black frames
+- Crash-safe: frames are written to disk as they're taken, and an unfinished recording is turned into a video on next launch
+- Quitting during a recording saves the video first
+- Shows a notification when the video is saved; click it to reveal the file in Finder
 
-## 系统要求
+## Requirements
 
-- macOS 14 Sonoma 或更新版本（在 macOS 15.7、Apple Silicon 上测试过）
-- Xcode Command Line Tools，用来编译（不需要完整的 Xcode）：
+macOS 14 Sonoma or later, on Apple Silicon or Intel. Tested on macOS 15.7 (Apple Silicon).
 
-  ```bash
-  xcode-select --install
-  ```
+## Install
 
-## 安装
+### Option A: Download the app
+
+1. Download `TimelapseRecorder-<version>-macOS-universal.zip` from the [Releases page](https://github.com/magicianingoldencity/timelapse-recorder/releases/latest) and double-click it to unzip.
+2. Drag `TimelapseRecorder.app` into your **Applications** folder.
+3. Open it. macOS blocks the first launch because the app isn't notarized (that requires a paid Apple Developer account). To allow it:
+   - **macOS 15 Sequoia and later:** click **Done** on the warning, open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** next to the TimelapseRecorder message, and confirm with your password.
+   - **macOS 14 Sonoma:** Control-click the app in Applications, choose **Open**, then click **Open** again.
+   - **Or, in Terminal:** `xattr -dr com.apple.quarantine /Applications/TimelapseRecorder.app`
+
+   You only need to do this once.
+
+The release is built by `release.sh` from the source in this repository. If you'd rather not run a downloaded binary, use option B.
+
+### Option B: Build from source
+
+Building needs the Xcode Command Line Tools (the full Xcode isn't required):
+
+```bash
+xcode-select --install
+```
+
+Then:
 
 ```bash
 git clone https://github.com/magicianingoldencity/timelapse-recorder.git
@@ -31,93 +48,96 @@ cd timelapse-recorder
 ./install.sh
 ```
 
-脚本会编译 App，安装到 `~/Applications/TimelapseRecorder.app` 并启动。菜单栏会出现一个 ⏺ 图标（没有 Dock 图标）。
+This compiles the app, installs it to `~/Applications/TimelapseRecorder.app` and launches it. To build without installing, run `./install.sh --build` (output goes to `build/`).
 
-只编译、不安装：`./install.sh --build`（输出到 `build/`）。
+## First run: permissions
 
-## 第一次使用：授权
+1. **Notifications:** asked at launch. Allow them so you're told when a video is saved.
+2. **Screen & System Audio Recording:** asked the first time you click the icon. Turn on TimelapseRecorder in **System Settings → Privacy & Security → Screen & System Audio Recording**, then choose **Quit & Reopen**.
+3. **Desktop folder:** asked when you start recording. If you deny it, videos are saved to `~/Movies` instead.
 
-1. **通知**：启动时询问，建议允许，保存完成会通知你
-2. **屏幕与系统录音**：第一次点图标时系统会弹窗。到 系统设置 → 隐私与安全性 → 屏幕与系统录音 打开 TimelapseRecorder，再点「退出并重新打开」
-3. **桌面文件夹**：开始录制时询问，允许后视频才能存到桌面。拒绝的话会改存到 `~/Movies`
+From macOS 15 on, the system may ask about once a month whether TimelapseRecorder can keep recording your screen. That prompt comes from macOS, not from the app.
 
-macOS 15 之后，系统可能每个月提示一次是否继续允许录屏，这是系统行为。
+## Usage
 
-## 使用
-
-| 操作 | 作用 |
+| Action | What it does |
 |---|---|
-| 左键点击图标 / ⌃⌥⌘T | 开始录制；再次点击停止并保存 |
-| 右键（或 Control+点击）图标 | 菜单：当前状态、在 Finder 中显示最近的视频、登录时自动启动、退出 |
-| 鼠标悬停在图标上 | 显示已录时长、帧数、对应视频长度 |
+| Click the icon, or press ⌃⌥⌘T | Start recording. Do it again to stop and save |
+| Right-click (or Control-click) the icon | Menu: status, Show Latest Video in Finder, Launch at Login, Quit |
+| Hover over the icon | Elapsed time, frames captured, and resulting video length |
 
-图标状态：⏺ 空闲 · 🔴 录制中 · 🟠 已暂停（屏幕锁定/熄屏） · ⏳ 正在生成视频
+Icon states: ⏺ idle · 🔴 recording · 🟠 paused (screen locked or asleep) · ⏳ creating video
 
-输出文件名：
+Output files:
 
-- 单屏幕：`~/Desktop/延时录屏 2026-11-30 18.20.11.mp4`
-- 多屏幕：`~/Desktop/延时录屏 2026-11-30 18.20.11 - 内建视网膜显示器.mp4`、`... - DELL U2720Q.mp4`
+- One display: `~/Desktop/Timelapse 2026-11-30 18.20.11.mp4`
+- Several displays: `~/Desktop/Timelapse 2026-11-30 18.20.11 - Built-in Retina Display.mp4`, `… - DELL U2720Q.mp4`
 
-## 设置
+## Settings
 
-截图间隔和帧率可以修改，下次开始录制时生效，不用重启：
+You can change the capture interval and the frame rate. Changes apply from the next recording, with no restart needed:
 
 ```bash
-defaults write com.local.TimelapseRecorder interval -float 10   # 每 10 秒一帧（默认 5）
-defaults write com.local.TimelapseRecorder fps -int 24          # 输出 24 fps（默认 30）
-defaults delete com.local.TimelapseRecorder interval            # 恢复默认
+defaults write com.local.TimelapseRecorder interval -float 10   # one frame every 10 s (default 5)
+defaults write com.local.TimelapseRecorder fps -int 24          # 24 fps output (default 30)
+defaults delete com.local.TimelapseRecorder interval            # back to the default
 ```
 
-## 工作原理
+## How it works
 
-- 录制时，每一帧以 JPEG 存在 `~/Library/Application Support/TimelapseRecorder/Sessions/<开始时间>/<屏幕编号>/`
-- 停止后用 AVFoundation 编码成 H.264 MP4（BT.709，约 0.12 bit/像素，屏幕上的文字依然清晰），移到桌面，再删掉临时截图
-- 磁盘占用：Retina 屏每个屏幕每小时约 1 GB 临时截图，生成视频后删除。录 1 小时得到的视频约 80 MB
-- 录制中新接上的屏幕从接上那一刻开始录；中途拔掉的屏幕，视频只到拔掉为止
+- While recording, each frame is saved as a JPEG in `~/Library/Application Support/TimelapseRecorder/Sessions/<start time>/<display number>/`.
+- When you stop, AVFoundation encodes the frames into an H.264 MP4 (BT.709, about 0.12 bits per pixel, which keeps on-screen text sharp), moves it to the Desktop, and deletes the frames.
+- Disk use: about 1 GB of temporary frames per Retina display per hour of recording, deleted once the video is made. One hour of recording produces a video of about 80 MB.
+- A display connected mid-recording is recorded from that point on. A display disconnected mid-recording gets a video that ends when it was unplugged.
 
-## 常见问题
+## Troubleshooting
 
-**菜单栏里看不到图标？**
-带刘海的 MacBook 在菜单栏图标太多时，会把放不下的图标藏到刘海后面。可以按住 ⌘ 把其他图标拖出菜单栏腾出位置；看不到图标时也可以直接用 ⌃⌥⌘T 控制录制。
+**I can't see the menu bar icon.**
+On MacBooks with a notch, macOS hides menu bar icons that don't fit when the bar is crowded. Hold ⌘ and drag other icons out of the menu bar to make room. ⌃⌥⌘T works even while the icon is hidden.
 
-**重新编译后要重新授权？**
-App 用的是本地临时签名（ad-hoc），每次编译签名都会变，macOS 会让之前的录屏授权失效。`install.sh` 会清掉失效的旧授权，第一次点图标时重新授权即可。
+**After rebuilding from source, it asks for Screen Recording permission again.**
+Builds are ad-hoc signed, so every build has a new signature and macOS drops the old permission. `install.sh` clears the stale entry, so just grant permission again on the first click.
 
-**编译报 `redefinition of module 'SwiftBridging'` 或 "this SDK is not supported by the compiler"？**
-这是部分 Command Line Tools 安装的问题：`/Library/Developer/CommandLineTools/usr/include/swift/` 里残留了旧的 `module.modulemap`。`install.sh` 检测到后会自动绕过；想彻底修复可以运行：
+**The build fails with `redefinition of module 'SwiftBridging'` or "this SDK is not supported by the compiler".**
+Some Command Line Tools installs leave a stale `module.modulemap` in `/Library/Developer/CommandLineTools/usr/include/swift/`. `install.sh` detects it and works around it. To fix it for good:
 
 ```bash
 sudo rm /Library/Developer/CommandLineTools/usr/include/swift/module.modulemap
 ```
 
-## 卸载
+## Uninstall
 
 ```bash
 osascript -e 'tell application id "com.local.TimelapseRecorder" to quit'
-rm -rf ~/Applications/TimelapseRecorder.app ~/Library/Application\ Support/TimelapseRecorder
+rm -rf /Applications/TimelapseRecorder.app ~/Applications/TimelapseRecorder.app
+rm -rf ~/Library/Application\ Support/TimelapseRecorder
 defaults delete com.local.TimelapseRecorder
 tccutil reset ScreenCapture com.local.TimelapseRecorder
 ```
 
-## 开发
+## Development
 
 ```
 Sources/
-  main.swift          入口；另有两个用于测试的命令行模式
-  AppDelegate.swift   菜单栏 UI、开始/停止、通知、权限、锁屏检测
-  Recorder.swift      定时用 ScreenCaptureKit 截取所有屏幕
-  Encoder.swift       JPEG 帧 → H.264 MP4（AVAssetWriter）
-  SessionStore.swift  临时文件布局、命名、崩溃恢复、保存位置
-  HotKey.swift        全局快捷键（Carbon，不需要辅助功能权限）
+  main.swift          entry point, plus two command-line test modes
+  AppDelegate.swift   menu bar UI, start/stop, notifications, permissions, lock detection
+  Recorder.swift      timed ScreenCaptureKit screenshots of all displays
+  Encoder.swift       JPEG frames → H.264 MP4 (AVAssetWriter)
+  SessionStore.swift  temp file layout, naming, crash recovery, save location
+  HotKey.swift        global hotkey (Carbon; no Accessibility permission needed)
+install.sh            build (ARCHS="arm64 x86_64" for universal), install, launch
+release.sh            universal build + zip for a GitHub release
 ```
 
-不需要录屏权限的测试模式：
+Test modes that don't need Screen Recording permission:
 
 ```bash
 BIN=build/TimelapseRecorder.app/Contents/MacOS/TimelapseRecorder
-$BIN --encode <帧文件夹> out.mp4 [fps]                  # 一个文件夹的 JPEG → 一个视频
-$BIN --encode-session <session 文件夹> <输出文件夹> [fps]  # 完整的多屏幕编码、命名、清理流程
+$BIN --encode <frames folder> out.mp4 [fps]                  # one folder of JPEGs → one video
+$BIN --encode-session <session folder> <output folder> [fps]  # full multi-display encode, naming and cleanup
 ```
+
+To publish a release, bump `CFBundleShortVersionString` in `Info.plist`, run `./release.sh`, and upload the zip it prints.
 
 ## License
 

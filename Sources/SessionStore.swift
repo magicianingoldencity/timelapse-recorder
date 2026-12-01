@@ -100,7 +100,7 @@ enum SessionStore {
     private static func finalize(video: URL, frameDir: URL, start: Date, label: String?,
                                  destinations: [URL]) -> URL {
         let fm = FileManager.default
-        var name = "延时录屏 \(stamp(start))"
+        var name = "Timelapse \(stamp(start))"
         if let label, !label.isEmpty {
             name += " - " + label.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
         }

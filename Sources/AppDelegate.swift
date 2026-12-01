@@ -51,8 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             self?.refreshUI()
         }
         recorder.onCaptureProblem = { [weak self] in
-            self?.notify(title: "截屏失败",
-                         body: "连续多次无法截取屏幕，请检查 系统设置 → 隐私与安全性 → 屏幕与系统录音 权限。")
+            self?.notify(title: "Screen capture failed",
+                         body: "Several captures in a row failed. Check System Settings → Privacy & Security → Screen & System Audio Recording.")
         }
 
         // ⌃⌥⌘T toggles recording even when the icon is hidden behind the notch.
@@ -101,25 +101,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         menu.addItem(info)
         menu.addItem(.separator())
 
-        let toggle = NSMenuItem(title: recordingStart == nil ? "开始录制" : "停止并保存到桌面",
+        let toggle = NSMenuItem(title: recordingStart == nil ? "Start Recording" : "Stop and Save to Desktop",
                                 action: #selector(toggleRecording), keyEquivalent: hotKey == nil ? "" : "t")
         toggle.keyEquivalentModifierMask = [.control, .option, .command]
         toggle.target = self
         menu.addItem(toggle)
 
-        let reveal = NSMenuItem(title: "在 Finder 中显示最近的视频", action: #selector(revealLast), keyEquivalent: "")
+        let reveal = NSMenuItem(title: "Show Latest Video in Finder", action: #selector(revealLast), keyEquivalent: "")
         reveal.target = self
         reveal.isEnabled = lastOutputs.contains { FileManager.default.fileExists(atPath: $0.path) }
         menu.addItem(reveal)
         menu.addItem(.separator())
 
-        let login = NSMenuItem(title: "登录时自动启动", action: #selector(toggleLoginItem), keyEquivalent: "")
+        let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "退出", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit TimelapseRecorder", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
         return menu
@@ -139,7 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         } else {
             symbol = "record.circle"
         }
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "延时录屏")
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "TimelapseRecorder")
         image?.isTemplate = true
         button.image = image
         button.contentTintColor = tint
@@ -150,15 +150,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private func statusDescription() -> String {
         if let start = recordingStart {
             let seconds = Double(frames) / Double(sessionFPS)
-            var s = "录制中 \(Self.formatElapsed(Date().timeIntervalSince(start)))"
-            if displayCount > 1 { s += " · \(displayCount) 个屏幕" }
-            s += " · \(frames) 帧 → 视频 \(String(format: "%.1f", seconds)) 秒"
-            if paused { s += "（屏幕锁定/休眠，暂停取帧）" }
+            var s = "Recording \(Self.formatElapsed(Date().timeIntervalSince(start)))"
+            if displayCount > 1 { s += " · \(displayCount) displays" }
+            s += " · \(frames) frames → \(String(format: "%.1f", seconds)) s of video"
+            if paused { s += " (paused: screen locked or asleep)" }
             return s
         }
-        if encodingJobs > 0 { return "正在生成视频…" }
-        let key = hotKey == nil ? "" : " / \(Self.hotKeyLabel)"
-        return "空闲 · 每 \(Self.formatNumber(interval)) 秒一帧 · \(fps) fps · 左键\(key)开始"
+        if encodingJobs > 0 { return "Creating video…" }
+        let key = hotKey == nil ? "" : " or press \(Self.hotKeyLabel)"
+        return "Idle · 1 frame every \(Self.formatNumber(interval)) s · \(fps) fps · click\(key) to start"
     }
 
     // MARK: - Recording
@@ -169,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let wasRecording = recordingStart != nil
         toggleRecording()
         if !wasRecording && recordingStart != nil {
-            notify(title: "开始延时录屏", body: "再按 \(Self.hotKeyLabel) 停止并保存到桌面。")
+            notify(title: "Timelapse recording started", body: "Press \(Self.hotKeyLabel) again to stop and save to the Desktop.")
         }
     }
 
@@ -193,7 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         do {
             dir = try SessionStore.newSessionDir(start: start)
         } catch {
-            notify(title: "无法开始录制", body: error.localizedDescription)
+            notify(title: "Couldn't start recording", body: error.localizedDescription)
             return
         }
         recordingStart = start
@@ -242,16 +242,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             lastOutputs = outputs
             let lines = outputs.map { url -> String in
                 let onDesktop = url.deletingLastPathComponent().standardizedFileURL == SessionStore.desktop.standardizedFileURL
-                return onDesktop ? "桌面/\(url.lastPathComponent)" : "无法写入桌面，已保存到：\(url.path)"
+                return onDesktop ? "Desktop/\(url.lastPathComponent)" : "Couldn't write to the Desktop, saved to \(url.path)"
             }
-            let title = recovered ? "已恢复上次未完成的录制"
-                : outputs.count > 1 ? "\(outputs.count) 个屏幕的延时视频已保存" : "延时视频已保存"
+            let title = recovered ? "Recovered an unfinished recording"
+                : outputs.count > 1 ? "Saved timelapses of \(outputs.count) displays" : "Timelapse saved"
             notify(title: title, body: lines.joined(separator: "\n"), files: outputs)
         }
         if let error {
-            notify(title: "生成视频失败", body: "\(error.localizedDescription)（截图已保留，下次启动会自动重试）")
+            notify(title: "Couldn't create video", body: "\(error.localizedDescription)\nThe frames were kept and will be retried on next launch.")
         } else if outputs.isEmpty && !recovered {
-            notify(title: "没有录到画面", body: "截屏失败，未生成视频。")
+            notify(title: "Nothing was recorded", body: "Screen capture failed, so no video was created.")
         }
         refreshUI()
         if terminating && encodingJobs == 0 {
@@ -309,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         do {
             if service.status == .enabled { try service.unregister() } else { try service.register() }
         } catch {
-            notify(title: "无法设置登录时启动", body: error.localizedDescription)
+            notify(title: "Couldn't change Launch at Login", body: error.localizedDescription)
         }
         if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
@@ -330,10 +330,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "需要「屏幕与系统录音」权限"
-        alert.informativeText = "请在 系统设置 → 隐私与安全性 → 屏幕与系统录音 中打开 TimelapseRecorder，按提示「退出并重新打开」后，再点状态栏图标开始录制。\n\n如果列表里它已经是打开状态（App 更新后旧授权会失效），先关掉再打开一次。"
-        alert.addButton(withTitle: "打开系统设置")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = "Screen Recording permission needed"
+        alert.informativeText = "Turn on TimelapseRecorder in System Settings → Privacy & Security → Screen & System Audio Recording, choose \"Quit & Reopen\", then click the menu bar icon again.\n\nIf it is already on (an update invalidates the old permission), turn it off and on again."
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn,
            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)
